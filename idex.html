@@ -1,0 +1,565 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIOBUZZ Field Configuration</title>
+
+    <style>
+        :root {
+            font-family: system-ui, Arial, sans-serif;
+            color: #17202a;
+            background: #f3f5f7;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+        }
+
+        .wrap {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        h1 {
+            margin: 0 0 6px;
+        }
+
+        .muted {
+            color: #586575;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(300px, 1fr) 290px;
+            gap: 18px;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid #d7dde4;
+            border-radius: 14px;
+            padding: 16px;
+        }
+
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 3px;
+            aspect-ratio: 1;
+        }
+
+        .cell {
+            border: 1px solid #aeb8c3;
+            background: #f8fafc;
+            border-radius: 3px;
+            min-width: 0;
+            min-height: 0;
+            padding: 0;
+            cursor: pointer;
+            font-size: clamp(8px, 1.3vw, 13px);
+            position: relative;
+        }
+
+        .cell.selected-start {
+            background: #70c98c;
+            border-color: #27834a;
+        }
+
+        .cell.selected-park {
+            background: #79aef5;
+            border-color: #2765b4;
+        }
+
+        .cell.selected-hive {
+            background: #f4bd62;
+            border-color: #a96a0c;
+        }
+
+        .cell:focus {
+            outline: 3px solid #202b38;
+            z-index: 2;
+        }
+
+        .tile-edge {
+            border-right: 3px solid #344252 !important;
+        }
+
+        .row-edge {
+            border-bottom: 3px solid #344252 !important;
+        }
+
+        button, select {
+            font: inherit;
+            padding: 9px;
+            border: 1px solid #aeb8c3;
+            border-radius: 8px;
+            background: white;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .primary {
+            background: #173f67;
+            color: white;
+            border-color: #173f67;
+        }
+
+        .tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin: 12px 0 5px;
+        }
+
+        select {
+            width: 100%;
+        }
+
+        .status {
+            font-size: 14px;
+            line-height: 1.8;
+            padding: 12px;
+            background: #f1f4f7;
+            border-radius: 8px;
+        }
+
+        .status strong {
+            display: inline-block;
+            min-width: 90px;
+        }
+
+        .legend span {
+            display: inline-block;
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            margin-right: 5px;
+        }
+
+        .message {
+            margin-top: 10px;
+            font-size: 13px;
+            min-height: 20px;
+            color: #a33b25;
+        }
+
+        @media(max-width:760px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            body {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="wrap">
+
+    <h1>BIOBUZZ Field Configuration</h1>
+
+    <p class="muted">
+        The field contains 6 × 6 physical tiles.
+        Each physical tile is divided into four selectable mini-cells,
+        creating a 12 × 12 grid with 144 selectable cells.
+    </p>
+
+    <div class="layout">
+
+        <section class="panel">
+
+            <div id="grid" aria-label="12 by 12 field grid"></div>
+
+            <div class="tools">
+                <button id="clearMode">
+                    Clear current selection
+                </button>
+
+                <button id="clearAll">
+                    Clear all
+                </button>
+
+                <button id="export" class="primary">
+                    Export configuration JSON
+                </button>
+            </div>
+
+            <div class="legend">
+                <span style="background:#70c98c"></span>
+                Starting tile
+
+                &nbsp;
+
+                <span style="background:#79aef5"></span>
+                Parking area
+
+                &nbsp;
+
+                <span style="background:#f4bd62"></span>
+                HIVE area
+            </div>
+
+            <div id="message" class="message"></div>
+
+        </section>
+
+        <aside class="panel">
+
+            <label for="mode">Editing mode</label>
+
+            <select id="mode">
+                <option value="start">
+                    Starting tile — exactly 4 cells
+                </option>
+
+                <option value="park">
+                    Parking area — exactly 4 cells
+                </option>
+
+                <option value="hive">
+                    HIVE area — exactly 8 cells
+                </option>
+            </select>
+
+            <label for="heading">
+                Initial robot heading
+            </label>
+
+            <select id="heading">
+                <option value="0">0° — Right (+X)</option>
+                <option value="90">90° — Up (+Y)</option>
+                <option value="180">180° — Left (-X)</option>
+                <option value="270">270° — Down (-Y)</option>
+            </select>
+
+            <label for="startFacing">
+                Robot placement within starting tile
+            </label>
+
+            <select id="startFacing">
+                <option value="center">Center of selected tile</option>
+                <option value="front">Toward +Y edge</option>
+                <option value="back">Toward -Y edge</option>
+            </select>
+
+            <div class="status" id="status"></div>
+
+            <p class="muted" style="font-size:12px;line-height:1.5">
+                Select the exact number of cells for each area.
+                The HIVE selection represents its 8-cell field footprint.
+                Camera detection and calibrated localization are still
+                required for the robot to determine its actual position.
+            </p>
+
+        </aside>
+
+    </div>
+</div>
+
+<script>
+
+    const GRID_SIZE = 12;
+
+    const REQUIRED = {
+        start: 4,
+        park: 4,
+        hive: 8
+    };
+
+    const selections = {
+        start: new Set(),
+        park: new Set(),
+        hive: new Set()
+    };
+
+    const grid = document.getElementById("grid");
+    const mode = document.getElementById("mode");
+    const status = document.getElementById("status");
+    const message = document.getElementById("message");
+
+    function key(c, r) {
+        return `${c},${r}`;
+    }
+
+    function label(c, r) {
+        return `${String.fromCharCode(65 + c)}${r + 1}`;
+    }
+
+    function getCells(selection) {
+        return [...selection].map(k =>
+            k.split(",").map(Number)
+        );
+    }
+
+    function render() {
+
+        grid.innerHTML = "";
+
+        for (let r = GRID_SIZE - 1; r >= 0; r--) {
+
+            for (let c = 0; c < GRID_SIZE; c++) {
+
+                const cell = document.createElement("button");
+
+                cell.type = "button";
+                cell.className = "cell";
+
+                // Physical tile boundaries
+                if (c % 2 === 1) {
+                    cell.classList.add("tile-edge");
+                }
+
+                if (r % 2 === 0) {
+                    cell.classList.add("row-edge");
+                }
+
+                const cellKey = key(c, r);
+
+                // Display current selections
+                for (const selectionName of [
+                    "start",
+                    "park",
+                    "hive"
+                ]) {
+                    if (selections[selectionName].has(cellKey)) {
+                        cell.classList.add(
+                            "selected-" + selectionName
+                        );
+                    }
+                }
+
+                cell.textContent = label(c, r);
+
+                cell.title =
+                    `${label(c, r)} — Physical tile ` +
+                    `${Math.floor(c / 2) + 1},` +
+                    `${Math.floor(r / 2) + 1}`;
+
+                cell.setAttribute("aria-label", cell.title);
+
+                cell.addEventListener("click", () => {
+                    toggleCell(c, r);
+                });
+
+                grid.appendChild(cell);
+            }
+        }
+
+        updateStatus();
+    }
+
+    function toggleCell(c, r) {
+
+        const currentMode = mode.value;
+        const selection = selections[currentMode];
+        const cellKey = key(c, r);
+
+        message.textContent = "";
+
+        // Clicking a selected cell removes it.
+        if (selection.has(cellKey)) {
+
+            selection.delete(cellKey);
+
+            render();
+            return;
+        }
+
+        // Enforce the exact maximum for each selection.
+        if (selection.size >= REQUIRED[currentMode]) {
+
+            message.textContent =
+                `Maximum reached: ${REQUIRED[currentMode]} cells ` +
+                `for ${currentMode.toUpperCase()}.`;
+
+            return;
+        }
+
+        selection.add(cellKey);
+
+        render();
+    }
+
+    function updateStatus() {
+
+        const startCount = selections.start.size;
+        const parkCount = selections.park.size;
+        const hiveCount = selections.hive.size;
+
+        status.innerHTML = `
+            <div>
+                <strong>Starting:</strong>
+                ${startCount}/4 cells
+                ${startCount === 4 ? "✓" : ""}
+            </div>
+
+            <div>
+                <strong>Parking:</strong>
+                ${parkCount}/4 cells
+                ${parkCount === 4 ? "✓" : ""}
+            </div>
+
+            <div>
+                <strong>HIVE:</strong>
+                ${hiveCount}/8 cells
+                ${hiveCount === 8 ? "✓" : ""}
+            </div>
+
+            <hr>
+
+            <div>
+                <strong>Total:</strong>
+                ${startCount + parkCount + hiveCount}/16 cells
+            </div>
+        `;
+    }
+
+    function clearCurrentSelection() {
+
+        selections[mode.value].clear();
+
+        message.textContent = "";
+
+        render();
+    }
+
+    function clearAllSelections() {
+
+        for (const selection of Object.values(selections)) {
+            selection.clear();
+        }
+
+        message.textContent = "";
+
+        render();
+    }
+
+    function exportConfiguration() {
+
+        message.textContent = "";
+
+        // Validate all three regions.
+        for (const name of ["start", "park", "hive"]) {
+
+            if (selections[name].size !== REQUIRED[name]) {
+
+                alert(
+                    `${name.toUpperCase()} requires exactly ` +
+                    `${REQUIRED[name]} selected cells. ` +
+                    `Currently selected: ${selections[name].size}.`
+                );
+
+                mode.value = name;
+                return;
+            }
+        }
+
+        const configuration = {
+
+            version: 2,
+
+            grid: {
+                rows: 12,
+                columns: 12,
+                physicalTiles: 6,
+                subdivisionsPerTile: 2,
+                origin: "bottom-left",
+                xDirection: "right",
+                yDirection: "up"
+            },
+
+            start: {
+                cells: getCells(selections.start),
+
+                headingDegrees: Number(
+                    document.getElementById("heading").value
+                ),
+
+                robotPlacement:
+                    document.getElementById("startFacing").value
+            },
+
+            parking: {
+                cells: getCells(selections.park)
+            },
+
+            hiveReference: {
+                cells: getCells(selections.hive)
+            },
+
+            note:
+                "Pre-match field configuration. " +
+                "Camera detections require calibrated field geometry."
+        };
+
+        const json = JSON.stringify(configuration, null, 2);
+
+        const blob = new Blob(
+            [json],
+            { type: "application/json" }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "biobuzz-field-config.json";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(url);
+
+        message.style.color = "#27834a";
+        message.textContent = "Configuration exported successfully.";
+    }
+
+    // Event listeners
+
+    document.getElementById("clearMode").addEventListener(
+        "click",
+        clearCurrentSelection
+    );
+
+    document.getElementById("clearAll").addEventListener(
+        "click",
+        clearAllSelections
+    );
+
+    document.getElementById("export").addEventListener(
+        "click",
+        exportConfiguration
+    );
+
+    mode.addEventListener("change", () => {
+        message.textContent = "";
+        render();
+    });
+
+    // Initial display
+    render();
+
+</script>
+
+</body>
+</html>
